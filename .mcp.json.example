@@ -1,0 +1,80 @@
+{
+  "_readme": [
+    "코스피 · 나스닥 · 코인 데이터 MCP 설정 예시. 자세한 조사 내용은 docs/mcp-market-data-research.md 참고.",
+    "사용법: 이 파일을 .mcp.json 으로 복사한 뒤 필요 없는 서버를 지우세요.",
+    "mcpServers 아래 3개는 API 키가 전혀 필요 없어 즉시 동작합니다 (조합 A).",
+    "_alternatives 는 Claude Code가 읽지 않는 참고용 블록입니다. 프로덕션 전환 시 mcpServers 로 옮기고 키를 채우세요."
+  ],
+
+  "mcpServers": {
+    "pykrx": {
+      "command": "uvx",
+      "args": ["pykrx-mcp"]
+    },
+    "yfinance": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/Alex2Yang97/yahoo-finance-mcp",
+        "yahoo-finance-mcp"
+      ]
+    },
+    "coingecko": {
+      "type": "http",
+      "url": "https://mcp.api.coingecko.com/mcp"
+    }
+  },
+
+  "_alternatives": {
+    "_note_kospi": "국내주식 — 공식 API 기반. openkrx 는 KRX 시세/지수/파생, korea-stock 은 DART 공시+재무제표.",
+    "openkrx": {
+      "command": "uvx",
+      "args": ["openkrx-mcp"],
+      "env": { "KRX_API_KEY": "<openapi.krx.co.kr 에서 발급>" }
+    },
+    "korea-stock": {
+      "command": "npx",
+      "args": ["-y", "korea-stock-mcp@latest"],
+      "env": {
+        "DART_API_KEY": "<opendart.fss.or.kr 에서 발급>",
+        "KRX_API_KEY": "<openapi.krx.co.kr 에서 발급>"
+      }
+    },
+    "korea-stock-analyzer": {
+      "_note": "서드파티 호스팅. 키 불필요하지만 SLA 없음 — 데모/평가용으로만 권장.",
+      "type": "http",
+      "url": "https://korea-stock-analyzer-mcp-production.up.railway.app/mcp"
+    },
+
+    "_note_nasdaq": "해외주식 — Alpha Vantage 원격 MCP 는 Claude 커넥터 디렉터리에서 클릭 연결도 가능.",
+    "alphavantage": {
+      "type": "http",
+      "url": "https://mcp.alphavantage.co/mcp?apikey=<ALPHAVANTAGE_API_KEY>"
+    },
+    "polygon": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/polygon-io/mcp_polygon@v0.4.0", "mcp_polygon"],
+      "env": { "POLYGON_API_KEY": "<polygon.io / massive.com 에서 발급>" }
+    },
+
+    "_note_coin": "코인 — CoinGecko Pro 는 높은 한도 + 전체 도구. CCXT 는 업비트·빗썸·바이낸스 100+ 거래소 통합.",
+    "coingecko-pro": {
+      "type": "http",
+      "url": "https://mcp.pro-api.coingecko.com/mcp",
+      "headers": { "x-cg-pro-api-key": "<COINGECKO_PRO_API_KEY>" }
+    },
+    "ccxt": {
+      "command": "npx",
+      "args": ["-y", "@doggybee/mcp-server-ccxt"]
+    },
+    "upbit": {
+      "_note": "출금 권한 없는 조회 전용 키를 사용할 것. 로컬 클론 필요.",
+      "command": "uv",
+      "args": ["--directory", "<path/to/upbit-mcp-server>", "run", "upbit-mcp-server"],
+      "env": {
+        "UPBIT_ACCESS_KEY": "<발급 키>",
+        "UPBIT_SECRET_KEY": "<발급 시크릿>"
+      }
+    }
+  }
+}
