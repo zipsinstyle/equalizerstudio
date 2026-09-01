@@ -17,11 +17,11 @@
 
 | 용도 | 코스피 | 나스닥 | 코인 |
 |---|---|---|---|
-| **A. 무료/빠른 프로토타입** (권장) | `pykrx-mcp` (키 불필요) | `yahoo-finance-mcp` (키 불필요) | CoinGecko 공식 원격 MCP (키 불필요) |
+| **A. 빠른 프로토타입** (권장) | `pykrx-mcp` (**KRX 사이트 계정** 필요) | `yahoo-finance-mcp` (키 불필요) | CoinGecko 공식 원격 MCP (키 불필요) |
 | **B. 안정성/상용 지향** | `openkrx-mcp` (KRX Open API 키) + `korea-stock-mcp` (DART) | Alpha Vantage 공식 원격 MCP 또는 Polygon | CoinGecko Pro + Binance 공식 MCP |
 | **C. 실매매까지** | 한국투자증권 공식 MCP (OAuth) | 한국투자증권 해외주식 / Alpaca | Binance 공식 MCP (서브계정 권한 분리) |
 
-> 조합 A는 API 키가 하나도 필요 없어서 즉시 붙는다. 프로토타입은 A로 시작하고, 데이터 신뢰성·SLA가 필요해지는 시점에 B로 갈아타는 경로를 권한다.
+> 조합 A는 발급 절차가 있는 API 키가 필요 없다(pykrx는 KRX 웹사이트 무료 회원가입 계정만 있으면 된다). 프로토타입은 A로 시작하고, 데이터 신뢰성·SLA가 필요해지는 시점에 B로 갈아타는 경로를 권한다.
 
 ---
 
@@ -40,16 +40,45 @@
 
 **시사점**: FMP는 심볼 DB에 KRX 종목을 갖고 있지만, 현재 플랜에서는 **미국 시장 + 지수 + 코인만** 실사용 가능하다. 코스피를 FMP로 덮으려면 유료 승급이 필요하고, 그럴 바엔 KRX/DART 직결 MCP가 데이터 품질(수급·공매도·공시)에서 앞선다.
 
-> 참고: 아래 원격 MCP 엔드포인트(CoinGecko, Railway 호스팅 등)는 이 실행 환경의 egress 프록시가 막고 있어 **라이브 응답까지는 확인하지 못했다.** 문서·README 기준으로 정리했으며, 로컬에서 연결 시 실제 동작 확인이 필요하다.
+### 2.2 이 원격 세션의 egress 정책 (중요)
+
+로컬 MCP 서버를 이 세션에 직접 붙이려고 시도한 결과, **조직 egress 정책이 모든 시장 데이터 호스트를 차단**한다.
+
+| 호스트 | 결과 |
+|---|---|
+| `data.krx.co.kr`, `openapi.krx.co.kr`, `opendart.fss.or.kr` | ❌ 403 |
+| `query1.finance.yahoo.com` (yfinance) | ❌ 403 |
+| `api.coingecko.com`, `mcp.api.coingecko.com` | ❌ 403 |
+| `api.upbit.com`, `api.binance.com` | ❌ 403 |
+| `pypi.org`, `registry.npmjs.org` | ✅ 200 (패키지 설치만 허용) |
+
+실제 라이브러리로 재확인:
+- `yfinance` → `ConnectionError: CONNECT tunnel failed, response 403`
+- `pykrx` → KRX 로그인 실패 + 빈 DataFrame
+
+**결론**: 이 원격 컨테이너에서는 `claude mcp add`로 로컬 MCP 서버를 띄워도 **모든 데이터 호출이 실패한다.** 패키지 설치만 되고 데이터는 못 가져온다.
+이 환경에서 실제로 동작하는 경로는 **claude.ai 커넥터(원격 MCP)** 뿐이다 — Anthropic MCP 프록시를 경유하므로 컨테이너 egress 정책의 영향을 받지 않는다. FMP가 이 세션에서 동작하는 이유가 정확히 이것이다.
+
+> 로컬 개발 머신에는 이 제약이 없으므로 아래 설치 명령은 그대로 유효하다.
+
+### 2.3 pykrx 관련 정정
+
+**pykrx 1.2.8부터 KRX 로그인이 필요하다.** README의 "API 키 불필요" 설명은 현재 버전과 맞지 않는다.
+
+```
+KRX 로그인 실패: KRX_ID 또는 KRX_PW 환경 변수가 설정되지 않았습니다.
+```
+
+발급 절차가 있는 API 키는 아니고 `data.krx.co.kr` **웹사이트 무료 회원가입 계정**이면 되지만, 환경변수 `KRX_ID` / `KRX_PW` 설정이 반드시 필요하다.
 
 ---
 
 ## 3. 코스피 / 국내주식 MCP
 
-### 3.1 pykrx-mcp — 무료, 키 불필요 ⭐ 프로토타입 1순위
+### 3.1 pykrx-mcp — 무료, KRX 계정 필요 ⭐ 프로토타입 1순위
 - 저장소: https://github.com/sharebook-kr/pykrx-mcp
 - `pykrx` 라이브러리 기반. **KOSPI / KOSDAQ / KONEX** 전체 커버, 라이선스 MIT
-- **API 키 불필요** (KRX 공개 페이지 파싱 기반)
+- ⚠️ **`KRX_ID` / `KRX_PW` 환경변수 필요** (pykrx 1.2.8 기준, 직접 검증). data.krx.co.kr 무료 회원가입 계정이면 되고 별도 API 키 발급 절차는 없다. README의 "키 불필요" 설명은 구버전 기준
 - 도구 23개:
   - 가격: `get_stock_ohlcv`, `get_market_ohlcv_by_date`, `get_market_price_change`
   - 지표: `get_market_fundamental_by_date` (PER/PBR/EPS/DIV/BPS/DPS), `get_market_cap_by_date`
@@ -58,7 +87,7 @@
   - 지수: `get_index_ohlcv`, `get_index_portfolio_deposit_file` (지수 구성종목), `get_index_fundamental`
   - 외국인: `get_exhaustion_rates_of_foreign_investment` (보유량·한도소진률)
   - ETF: `get_etf_ticker_list`, `get_etf_ohlcv_by_date`
-- 설치: `claude mcp add pykrx -- uvx pykrx-mcp`
+- 설치: `claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx pykrx-mcp`
 - ⚠️ 한계: 비공식 스크래핑 성격이라 KRX 페이지 구조 변경 시 깨질 수 있음. 실시간 아님(일별). 대량 호출 시 IP 차단 위험.
 
 ### 3.2 openkrx-mcp — KRX 공식 Open API 기반 ⭐ 상용 1순위
@@ -170,13 +199,13 @@
 
 ---
 
-## 6. 권장 세팅 (조합 A: 키 0개, 즉시 실행)
+## 6. 권장 세팅 (조합 A: 발급 대기 없이 즉시 실행)
 
 `.mcp.json.example` 참고. 요약하면:
 
 ```bash
-# 코스피 — 키 불필요
-claude mcp add pykrx -- uvx pykrx-mcp
+# 코스피 — KRX 웹사이트 계정 필요 (API 키 발급 절차는 없음)
+claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx pykrx-mcp
 
 # 나스닥 — 키 불필요 (코스피/코인도 보조 커버)
 claude mcp add yahoo-finance -- uvx --from git+https://github.com/Alex2Yang97/yahoo-finance-mcp yahoo-finance-mcp
@@ -202,6 +231,7 @@ claude mcp add --transport http coingecko https://mcp.api.coingecko.com/mcp
 | **비공식 의존** | pykrx·yfinance는 스크래핑/비공식 API 기반이라 예고 없이 깨질 수 있음. 상용은 공식 API로 이중화 |
 | **서드파티 호스팅** | 개인 운영 원격 MCP(§3.4)는 SLA가 없다. 쓸 거면 포크해서 자체 배포 |
 | **타임존/휴장일** | KST(KRX) / ET(NASDAQ) / 24시간(코인) — 세 시장을 한 화면에 놓을 때 캘린더·타임존 정규화가 별도 작업으로 필요 |
+| **실행 환경 egress** | Claude Code 원격 세션처럼 egress 정책이 걸린 환경에서는 **로컬 MCP 서버가 데이터 호스트에 닿지 못한다**(§2.2 검증). 이런 환경에서는 claude.ai 커넥터(원격 MCP)를 써야 한다 |
 | **면책** | 조사한 MCP 대부분은 투자자문이 아님을 명시. 산출물을 사용자에게 노출할 경우 동일한 고지 필요 |
 
 ---

@@ -2,14 +2,20 @@
   "_readme": [
     "코스피 · 나스닥 · 코인 데이터 MCP 설정 예시. 자세한 조사 내용은 docs/mcp-market-data-research.md 참고.",
     "사용법: 이 파일을 .mcp.json 으로 복사한 뒤 필요 없는 서버를 지우세요.",
-    "mcpServers 아래 3개는 API 키가 전혀 필요 없어 즉시 동작합니다 (조합 A).",
+    "mcpServers 아래 3개는 발급 절차가 있는 API 키 없이 동작합니다 (조합 A). pykrx만 KRX 웹사이트 무료 계정이 필요합니다.",
+    "주의: Claude Code 원격 세션처럼 egress 정책이 걸린 환경에서는 로컬 MCP 서버가 데이터 호스트(KRX/Yahoo/CoinGecko)에 닿지 못합니다. 그런 환경에서는 claude.ai 커넥터를 쓰세요.",
     "_alternatives 는 Claude Code가 읽지 않는 참고용 블록입니다. 프로덕션 전환 시 mcpServers 로 옮기고 키를 채우세요."
   ],
 
   "mcpServers": {
     "pykrx": {
+      "_note": "pykrx 1.2.8부터 KRX 로그인 필수. data.krx.co.kr 무료 회원가입 계정이면 되고 별도 API 키 발급 절차는 없습니다.",
       "command": "uvx",
-      "args": ["pykrx-mcp"]
+      "args": ["pykrx-mcp"],
+      "env": {
+        "KRX_ID": "<data.krx.co.kr 계정 ID>",
+        "KRX_PW": "<비밀번호>"
+      }
     },
     "yfinance": {
       "command": "uvx",
