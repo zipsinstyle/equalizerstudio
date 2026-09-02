@@ -1,0 +1,27 @@
+[project]
+name = "kis-mcp"
+version = "0.1.0"
+description = "한국투자증권 종목별 수급 MCP 서버 (조회 전용, 원격 배포용)"
+requires-python = ">=3.11"
+dependencies = [
+    # mcp 2.x 에서 FastMCP 가 MCPServer 로 개명돼 import 가 깨진다.
+    # 이 저장소의 다른 MCP 서버들과 같은 이유로 1.x 에 고정한다.
+    "mcp>=1.9,<2",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+kis-mcp = "kis_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kis_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

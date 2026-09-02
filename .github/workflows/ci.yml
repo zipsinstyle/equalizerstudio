@@ -61,3 +61,41 @@ jobs:
             *KRX_ID*) ;;
             *) echo "::error::안내 메시지에 KRX_ID 설정 안내가 없다"; exit 1 ;;
           esac
+
+  kis-mcp:
+    name: KIS MCP 서버 · Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # kis-mcp 는 mcp SDK 요구사항 때문에 3.11+ 다
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: kis-mcp/pyproject.toml
+
+      - name: 의존성 설치
+        working-directory: kis-mcp
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: 테스트
+        working-directory: kis-mcp
+        run: pytest -q
+
+      - name: 주문 엔드포인트가 없는지 확인
+        # 조회 전용 계약이 코드에서 깨지지 않았는지 CI 에서 못박는다.
+        working-directory: kis-mcp
+        run: |
+          if grep -rniE 'order-cash|order-credit|/trading/order' src/; then
+            echo "::error::주문 엔드포인트가 발견됐다. 이 서버는 조회 전용이어야 한다."
+            exit 1
+          fi
+          echo "주문 엔드포인트 없음 — 조회 전용 유지"
