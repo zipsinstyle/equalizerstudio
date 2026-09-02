@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "pykrx": {
+      "command": "uvx",
+      "args": ["pykrx-mcp"],
+      "env": {
+        "KRX_ID": "${KRX_ID}",
+        "KRX_PW": "${KRX_PW}"
+      }
+    },
+    "coingecko": {
+      "type": "http",
+      "url": "https://mcp.api.coingecko.com/mcp"
+    }
+  }
+}
