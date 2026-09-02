@@ -96,6 +96,22 @@ get_etf_ohlcv_by_date          get_etf_ticker_list
 `get_index_ohlcv`, `get_exhaustion_rates_of_foreign_investment` 는 실제 서버에 노출되지 않는다.
 pykrx **라이브러리**에는 있지만 **MCP 서버**가 감싸지 않았다.
 
+**③ 인자 이름이 라이브러리와 다르다.**
+
+pykrx 라이브러리는 `fromdate`/`todate` 를 쓰지만 MCP 서버는 `start_date`/`end_date` 를 받는다.
+라이브러리 문서대로 넣으면 `Field required` 검증 오류가 난다.
+
+**④ 이 세션에서는 결국 데이터가 오지 않는다.**
+
+핀을 걸어 서버를 띄우고 올바른 인자로 호출해도 응답은 이렇다.
+
+```json
+{"error": "No data found for ticker 005930 in the specified date range"}
+```
+
+서버는 정상이다. `data.krx.co.kr` 이 egress 정책에 막혀 있어서다(§2.2). 체인의 어느 고리가
+끊겼는지 명확해졌다 — **등록 ✅ → 기동 ✅ → 도구 ✅ → 데이터 ❌**.
+
 → 결론: **pykrx-mcp 단독으로는 수급·PER·PBR 까지만 가능하다.** 공매도·상대강도·외국인 지표를
 쓰려면 `openkrx-mcp`(3.2)를 함께 붙여야 한다.
 

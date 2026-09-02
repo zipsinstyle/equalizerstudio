@@ -93,7 +93,22 @@ uv run --extra live python -m equalizer 005930
 egress 정책이 `data.krx.co.kr` 을 막는 환경(Claude Code 원격 세션 등)에서는 위를 다 고쳐도
 데이터가 오지 않는다. 그때는 claude.ai 커스텀 커넥터를 쓴다 — `docs/mcp-market-data-research.md` 7절.
 
-## 5. 자주 틀리는 지점
+## 5. 인자 이름
+
+`pykrx-mcp` 의 인자 이름은 **pykrx 라이브러리와 다르다.** 라이브러리는 `fromdate`/`todate` 를
+쓰지만 MCP 서버는 `start_date`/`end_date` 를 받는다. 라이브러리 문서를 보고 그대로 넣으면
+`Field required` 검증 오류가 난다.
+
+```json
+{"ticker": "005930", "start_date": "20260825", "end_date": "20260901"}
+```
+
+날짜는 `YYYYMMDD` 문자열이다.
+
+`"No data found for ticker ..."` 가 오면 종목코드가 틀린 게 아니라 **서버가 KRX 에 닿지 못한 것**일
+수 있다. 위 4절의 두 원인(로그인 미설정 / egress 차단)을 먼저 의심한다.
+
+## 6. 자주 틀리는 지점
 
 - **지수 코드는 `1001`(코스피), `2001`(코스닥)** 이다. 종목코드 자리에 넣지 않는다.
 - 종목코드는 **6자리 문자열**이다. `005930` 을 정수로 다루면 앞의 0 이 날아간다.
