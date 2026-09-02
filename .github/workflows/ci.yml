@@ -27,24 +27,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: uv 설치
-        uses: astral-sh/setup-uv@v10
+      # 로컬 개발은 uv 를 쓰지만(README 참고) CI 는 일부러 pip 로만 돈다.
+      # 서드파티 액션이나 외부 설치 스크립트에 의존하지 않아, 그쪽 태그가
+      # 바뀌어도 CI 가 통째로 죽지 않는다.
+      - uses: actions/setup-python@v5
         with:
-          enable-cache: true
-          cache-dependency-glob: pyproject.toml
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: 의존성 설치
-        run: uv sync --extra dev --python ${{ matrix.python-version }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
 
       - name: 테스트
-        run: uv run pytest -q
+        run: pytest -q
 
       - name: CLI 진입점 확인
         # 수집기(pykrx)가 없을 때 명확한 안내와 함께 종료 코드 2 를 내는지 본다.
         # 네트워크를 타지 않으므로 CI 에서 안전하다.
         run: |
           set +e
-          output=$(uv run python -m equalizer 005930 2>&1)
+          output=$(python -m equalizer 005930 2>&1)
           code=$?
           set -e
           echo "$output"
