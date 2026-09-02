@@ -25,6 +25,8 @@ export KRX_ID=... KRX_PW=...          # data.krx.co.kr 무료 계정
 uv run --extra live python -m equalizer 005930
 ```
 
+CI 는 `.github/workflows/ci.yml` 에서 Python 3.10~3.13 매트릭스로 같은 테스트를 돌린다.
+
 ## MCP 연결
 
 `.mcp.json` 에 두 서버가 정의돼 있다. Claude Code 로 이 디렉터리를 열면 승인 후 로드된다.

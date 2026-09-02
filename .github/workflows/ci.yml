@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 같은 브랜치에 새 푸시가 오면 진행 중이던 실행을 취소한다.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 테스트 · Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      # 한 버전이 깨져도 나머지 결과를 봐야 원인이 좁혀진다.
+      fail-fast: false
+      matrix:
+        # pyproject 의 requires-python = ">=3.10" 전 구간
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: uv 설치
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+
+      - name: 의존성 설치
+        run: uv sync --extra dev --python ${{ matrix.python-version }}
+
+      - name: 테스트
+        run: uv run pytest -q
+
+      - name: CLI 진입점 확인
+        # 수집기(pykrx)가 없을 때 명확한 안내와 함께 종료 코드 2 를 내는지 본다.
+        # 네트워크를 타지 않으므로 CI 에서 안전하다.
+        run: |
+          set +e
+          output=$(uv run python -m equalizer 005930 2>&1)
+          code=$?
+          set -e
+          echo "$output"
+          if [ "$code" -ne 2 ]; then
+            echo "::error::수집기 없이 실행했을 때 종료 코드 2 를 기대했으나 $code 였다"
+            exit 1
+          fi
+          case "$output" in
+            *KRX_ID*) ;;
+            *) echo "::error::안내 메시지에 KRX_ID 설정 안내가 없다"; exit 1 ;;
+          esac
