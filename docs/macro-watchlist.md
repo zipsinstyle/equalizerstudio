@@ -50,27 +50,20 @@ CME FedWatch 는 이 구성에서 접근할 수 없다. 대신 **단기 커브 �
 
 ---
 
-## 자동 점검
+## 조회 방법 — 요청 시에만
 
-Routine `trig_012JdJ1CongWo27XwRqs6G2j` 이 **평일 06:00 KST**(21:00 UTC 일~목)에
-새 세션으로 실행된다. 임계치를 넘은 항목이 없으면 한 줄로만 보고한다.
+**정기 실행은 걸지 않는다.** 사용자가 물을 때 그 자리에서 조회한다.
+매일 자동으로 수치를 던지는 것은 소음이고, 필요한 시점은 사용자가 판단한다.
 
-> ⚠️ **미완 — FMP 커넥터를 붙여야 동작한다.**
-> Routine 을 API 로 만들 때 커넥터를 함께 저장하려면 `connectors` 파라미터가 필요한데,
-> 이 조직에서는 그 파라미터가 비활성이다(`the connectors parameter is not available
-> for this organization`). 커넥터 없이 실행되면 FMP 도구가 없어 데이터를 못 가져온다.
->
-> **해결**: claude.ai → Routines 에서 이 Routine 을 열어 **FMP 커넥터를 연결**한다.
-> 그전까지는 실행돼도 "FMP 커넥터 미연결로 점검 불가"만 보고한다.
+위 임계치는 **자동 경보용이 아니라 판단 기준**이다. 조회했을 때 넘은 항목이 있으면
+그것만 짚고, 없으면 수치만 간단히 전한다.
 
-수동으로 볼 때는 FMP 커넥터로 직접 조회한다.
+FMP 커넥터로 직접 조회한다.
 
 ```
 economics / treasury-rates   (from_date ~ to_date)
 forex / forex-quote-short    (EURUSD — 메이저만 가능)
 ```
-
----
 
 ## 확보하지 못한 것
 
