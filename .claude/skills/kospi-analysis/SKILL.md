@@ -78,7 +78,17 @@ MCP 없이 로컬에서 바로 돌려도 된다 (`KRX_ID`/`KRX_PW` 필요):
 uv run --extra live python -m equalizer 005930
 ```
 
-## 3. 이렇게 답한다
+## 3. 컨텍스트 메모를 먼저 읽는다
+
+`docs/market-context.md` 에 **수급을 왜곡하는 기간 한정 요인**이 기록돼 있다.
+분석 전에 반드시 확인하고, 해당하는 항목이 있으면 리포트에 명시한다.
+
+예: 기타법인 대량 순매수가 자사주 매입 물량인 기간에는, 그것을 시장 참여자의
+방향성 뷰로 읽으면 안 된다.
+
+대외 변수 임계치는 `docs/macro-watchlist.md` 에 있다.
+
+## 4. 이렇게 답한다
 
 1. **한 줄 요약** — 이번 창에서 가장 두드러진 관측 하나. 없으면 "특이 신호 없음".
 2. **신호 표** — 지표 / 값 / 한 줄 해석. `available=false` 는 값 자리에 `—` 를 쓰고 사유를 적는다.
@@ -94,7 +104,7 @@ uv run --extra live python -m equalizer 005930
 - 데이터 기준일을 항상 밝힌다. KRX 공공 API 계열은 **전일 종가 기준**이다.
 - 마지막에 `report["disclaimer"]` 를 그대로 붙인다.
 
-## 4. 서버가 안 뜰 때
+## 5. 서버가 안 뜰 때
 
 `pykrx` 서버가 `CONNECTION_CLOSED` 로 죽으면 대개 둘 중 하나다.
 
@@ -107,7 +117,7 @@ uv run --extra live python -m equalizer 005930
 egress 정책이 `data.krx.co.kr` 을 막는 환경(Claude Code 원격 세션 등)에서는 위를 다 고쳐도
 데이터가 오지 않는다. 그때는 claude.ai 커스텀 커넥터를 쓴다 — `docs/mcp-market-data-research.md` 7절.
 
-## 5. 인자 이름
+## 6. 인자 이름
 
 `pykrx-mcp` 의 인자 이름은 **pykrx 라이브러리와 다르다.** 라이브러리는 `fromdate`/`todate` 를
 쓰지만 MCP 서버는 `start_date`/`end_date` 를 받는다. 라이브러리 문서를 보고 그대로 넣으면
@@ -120,9 +130,9 @@ egress 정책이 `data.krx.co.kr` 을 막는 환경(Claude Code 원격 세션 �
 날짜는 `YYYYMMDD` 문자열이다.
 
 `"No data found for ticker ..."` 가 오면 종목코드가 틀린 게 아니라 **서버가 KRX 에 닿지 못한 것**일
-수 있다. 위 4절의 두 원인(로그인 미설정 / egress 차단)을 먼저 의심한다.
+수 있다. 위 5절의 두 원인(로그인 미설정 / egress 차단)을 먼저 의심한다.
 
-## 6. 자주 틀리는 지점
+## 7. 자주 틀리는 지점
 
 - **openkrx 는 지수 코드를 받지 않는다.** `get_kospi_index_daily` 는 `basDd` 만 받고 그 날짜의
   KOSPI 시리즈 지수를 통째로 준다. 필요한 지수를 응답에서 골라낸다.
