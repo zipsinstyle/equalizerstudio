@@ -10,8 +10,9 @@
   "mcpServers": {
     "pykrx": {
       "_note": "pykrx 1.2.8부터 KRX 로그인 필수. data.krx.co.kr 무료 회원가입 계정이면 되고 별도 API 키 발급 절차는 없습니다.",
+      "_note2": "MCP SDK 2.x에서 pykrx-mcp가 깨진다(fastmcp -> mcpserver 개명). mcp<2 핀이 필수.",
       "command": "uvx",
-      "args": ["pykrx-mcp"],
+      "args": ["--with", "mcp<2", "pykrx-mcp"],
       "env": {
         "KRX_ID": "<data.krx.co.kr 계정 ID>",
         "KRX_PW": "<비밀번호>"

@@ -2,7 +2,7 @@
   "mcpServers": {
     "pykrx": {
       "command": "uvx",
-      "args": ["pykrx-mcp"],
+      "args": ["--with", "mcp<2", "pykrx-mcp"],
       "env": {
         "KRX_ID": "${KRX_ID}",
         "KRX_PW": "${KRX_PW}"

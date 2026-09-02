@@ -25,16 +25,21 @@ description: 코스피·코스닥 종목을 수급·공매도·밸류에이션 �
 
 기본 조회 기간은 **12개월**, 신호 계산 창은 **20거래일**이다.
 
-| 자료 | pykrx 도구 | 쓰이는 곳 |
-|---|---|---|
-| 일별 시세 | `get_stock_ohlcv` | 상대강도 |
-| 코스피 지수 | `get_index_ohlcv` (코드 `1001`) | 상대강도 |
-| 투자자별 거래대금 | `get_market_trading_value_by_date` | 수급 |
-| 공매도 현황 | `get_shorting_status_by_date` | 공매도 압력 |
-| 펀더멘털 | `get_market_fundamental_by_date` | PER·PBR 밴드 |
-| 외국인 보유 | `get_exhaustion_rates_of_foreign_investment` | 한도소진률 |
+| 자료 | 도구 | 쓰이는 곳 | pykrx-mcp 제공? |
+|---|---|---|---|
+| 일별 시세 | `get_stock_ohlcv` | 상대강도 | ✅ |
+| 투자자별 거래대금 | `get_market_trading_value_by_date` | 수급 | ✅ |
+| 펀더멘털 | `get_market_fundamental_by_date` | PER·PBR 밴드 | ✅ |
+| 코스피 지수 | `get_index_ohlcv` (코드 `1001`) | 상대강도 | ❌ openkrx 필요 |
+| 공매도 현황 | `get_shorting_status_by_date` | 공매도 압력 | ❌ openkrx 필요 |
+| 외국인 보유 | `get_exhaustion_rates_of_foreign_investment` | 한도소진률 | ❌ openkrx 필요 |
 
-일부가 실패해도 **나머지로 진행한다.** 실패한 항목은 리포트에 사유와 함께 남긴다.
+**pykrx-mcp 1.29.1 은 도구를 8개만 노출한다**(저장소 README 는 23개라고 하지만 실제로는 다르다 —
+직접 `tools/list` 로 확인했다). 공매도·지수·외국인 세 가지는 없으므로, 이 서버만 붙어 있으면
+6개 지표 중 **3개(수급·PER·PBR)만 나온다.** 나머지 3개는 `openkrx-mcp` 를 함께 붙여야 한다.
+
+일부가 없거나 실패해도 **나머지로 진행한다.** 빠진 항목은 리포트에 사유와 함께 남긴다.
+커버리지가 절반 이하라는 사실을 요약 첫 줄에 먼저 밝힌다.
 
 ## 2. 계산은 직접 하지 않는다
 
@@ -77,7 +82,18 @@ uv run --extra live python -m equalizer 005930
 - 데이터 기준일을 항상 밝힌다. KRX 공공 API 계열은 **전일 종가 기준**이다.
 - 마지막에 `report["disclaimer"]` 를 그대로 붙인다.
 
-## 4. 자주 틀리는 지점
+## 4. 서버가 안 뜰 때
+
+`pykrx` 서버가 `CONNECTION_CLOSED` 로 죽으면 대개 둘 중 하나다.
+
+1. **MCP SDK 2.x 충돌** — `pykrx-mcp` 는 `mcp.server.fastmcp` 를 import 하는데 SDK 2.x 에서
+   `mcp.server.mcpserver` 로 개명됐다. `.mcp.json` 의 `args` 에 `--with mcp<2` 가 있는지 본다.
+2. **KRX 로그인 미설정** — `KRX_ID` / `KRX_PW` 가 없으면 경고를 찍고 뜨긴 하지만 조회가 빈 결과를 준다.
+
+egress 정책이 `data.krx.co.kr` 을 막는 환경(Claude Code 원격 세션 등)에서는 위를 다 고쳐도
+데이터가 오지 않는다. 그때는 claude.ai 커스텀 커넥터를 쓴다 — `docs/mcp-market-data-research.md` 7절.
+
+## 5. 자주 틀리는 지점
 
 - **지수 코드는 `1001`(코스피), `2001`(코스닥)** 이다. 종목코드 자리에 넣지 않는다.
 - 종목코드는 **6자리 문자열**이다. `005930` 을 정수로 다루면 앞의 0 이 날아간다.

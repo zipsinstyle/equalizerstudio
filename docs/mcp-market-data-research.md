@@ -61,7 +61,45 @@
 
 > 로컬 개발 머신에는 이 제약이 없으므로 아래 설치 명령은 그대로 유효하다.
 
-### 2.3 pykrx 관련 정정
+### 2.3 pykrx-mcp 실기동 결과 (직접 확인)
+
+`.mcp.json` 으로 실제 세션에 등록해 기동시킨 결과 두 가지가 더 드러났다.
+
+**① MCP SDK 2.x 에서 서버가 죽는다.**
+
+```
+ModuleNotFoundError: No module named 'mcp.server.fastmcp'
+  This is mcp 2.x, where FastMCP was renamed to MCPServer
+```
+
+`uvx pykrx-mcp` 는 최신 `mcp` 를 끌어오므로 그대로 두면 `CONNECTION_CLOSED` 로 끝난다.
+**`mcp<2` 핀이 필수**다.
+
+```bash
+claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp
+```
+
+핀을 걸면 initialize 핸드셰이크가 정상 통과한다(서버 버전 1.29.1 확인).
+
+**② 도구가 8개다. README 의 23개가 아니다.**
+
+`tools/list` 로 직접 받은 목록:
+
+```
+get_stock_ohlcv                get_market_ticker_list
+get_market_ticker_name         get_market_fundamental_by_date
+get_market_cap_by_date         get_market_trading_value_by_date
+get_etf_ohlcv_by_date          get_etf_ticker_list
+```
+
+**공매도 · 지수 OHLCV · 외국인 한도소진률이 없다.** README 에 있는 `get_shorting_status_by_date`,
+`get_index_ohlcv`, `get_exhaustion_rates_of_foreign_investment` 는 실제 서버에 노출되지 않는다.
+pykrx **라이브러리**에는 있지만 **MCP 서버**가 감싸지 않았다.
+
+→ 결론: **pykrx-mcp 단독으로는 수급·PER·PBR 까지만 가능하다.** 공매도·상대강도·외국인 지표를
+쓰려면 `openkrx-mcp`(3.2)를 함께 붙여야 한다.
+
+### 2.4 pykrx 로그인 정정
 
 **pykrx 1.2.8부터 KRX 로그인이 필요하다.** README의 "API 키 불필요" 설명은 현재 버전과 맞지 않는다.
 
@@ -78,6 +116,8 @@ KRX 로그인 실패: KRX_ID 또는 KRX_PW 환경 변수가 설정되지 않았�
 ### 3.1 pykrx-mcp — 무료, KRX 계정 필요 ⭐ 프로토타입 1순위
 - 저장소: https://github.com/sharebook-kr/pykrx-mcp
 - `pykrx` 라이브러리 기반. **KOSPI / KOSDAQ / KONEX** 전체 커버, 라이선스 MIT
+- ⚠️ **`mcp<2` 핀 필수** (SDK 2.x 에서 import 실패로 서버가 죽는다 — §2.3)
+- ⚠️ **실제 노출 도구는 8개**다. 아래 23개 목록은 pykrx 라이브러리 기준이며 MCP 서버는 일부만 감싼다 (§2.3)
 - ⚠️ **`KRX_ID` / `KRX_PW` 환경변수 필요** (pykrx 1.2.8 기준, 직접 검증). data.krx.co.kr 무료 회원가입 계정이면 되고 별도 API 키 발급 절차는 없다. README의 "키 불필요" 설명은 구버전 기준
 - 도구 23개:
   - 가격: `get_stock_ohlcv`, `get_market_ohlcv_by_date`, `get_market_price_change`
@@ -87,7 +127,7 @@ KRX 로그인 실패: KRX_ID 또는 KRX_PW 환경 변수가 설정되지 않았�
   - 지수: `get_index_ohlcv`, `get_index_portfolio_deposit_file` (지수 구성종목), `get_index_fundamental`
   - 외국인: `get_exhaustion_rates_of_foreign_investment` (보유량·한도소진률)
   - ETF: `get_etf_ticker_list`, `get_etf_ohlcv_by_date`
-- 설치: `claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx pykrx-mcp`
+- 설치: `claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp`
 - ⚠️ 한계: 비공식 스크래핑 성격이라 KRX 페이지 구조 변경 시 깨질 수 있음. 실시간 아님(일별). 대량 호출 시 IP 차단 위험.
 
 ### 3.2 openkrx-mcp — KRX 공식 Open API 기반 ⭐ 상용 1순위
@@ -205,7 +245,7 @@ KRX 로그인 실패: KRX_ID 또는 KRX_PW 환경 변수가 설정되지 않았�
 
 ```bash
 # 코스피 — KRX 웹사이트 계정 필요 (API 키 발급 절차는 없음)
-claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx pykrx-mcp
+claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp
 
 # 나스닥 — 키 불필요 (코스피/코인도 보조 커버)
 claude mcp add yahoo-finance -- uvx --from git+https://github.com/Alex2Yang97/yahoo-finance-mcp yahoo-finance-mcp
@@ -300,6 +340,7 @@ Railway·Render·Fly 어디든 올리고 공개 HTTPS를 확보하면 커넥터�
 | **실시간성** | 국내 공공 API 계열(openkrx, korea-stock-mcp)은 **전일 종가 기준 일별**이다. 실시간 호가가 필요하면 증권사 API(한국투자·키움) 외에는 답이 없다 |
 | **주문 권한** | LLM에 매매 권한을 주는 MCP(KIS Trading, Binance, Upbit)는 **조회 전용 키 / 모의투자 / 서브계정**부터 시작. 출금 권한은 어떤 경우에도 부여 금지 |
 | **레이트리밋** | pykrx는 과도 호출 시 KRX IP 차단, KRX Open API는 10,000건 한도, CoinGecko 무료는 공유 리밋. 캐싱 레이어를 앞에 두는 게 안전 |
+| **서버가 라이브러리와 다르다** | MCP 서버가 감싸는 도구는 원본 라이브러리 기능의 부분집합일 수 있다(pykrx-mcp: 라이브러리 23 → 서버 8). README 를 믿지 말고 `tools/list` 로 직접 확인할 것 |
 | **비공식 의존** | pykrx·yfinance는 스크래핑/비공식 API 기반이라 예고 없이 깨질 수 있음. 상용은 공식 API로 이중화 |
 | **서드파티 호스팅** | 개인 운영 원격 MCP(§3.4)는 SLA가 없다. 쓸 거면 포크해서 자체 배포 |
 | **타임존/휴장일** | KST(KRX) / ET(NASDAQ) / 24시간(코인) — 세 시장을 한 화면에 놓을 때 캘린더·타임존 정규화가 별도 작업으로 필요 |
