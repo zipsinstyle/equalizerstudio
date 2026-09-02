@@ -221,7 +221,79 @@ claude mcp add --transport http coingecko https://mcp.api.coingecko.com/mcp
 
 ---
 
-## 7. 도입 시 주의점
+## 7. 코스피를 커스텀 커넥터로 붙이기
+
+egress가 막힌 환경(Claude Code 원격 세션 등)에서 코스피를 붙일 수 있는 유일한 경로다.
+커넥터는 **Anthropic 클라우드에서** MCP 서버로 접속하므로 컨테이너 egress 정책을 타지 않는다.
+
+### 7.1 등록 경로
+
+| 플랜 | 경로 |
+|---|---|
+| Pro / Max | 설정 → Customize → 커넥터 → 우측 상단 **추가** → 맨 아래 **커스텀 커넥터 추가** |
+| Team / Enterprise | **소유자만 가능.** 조직 설정 → 커넥터 → **추가** → Custom → **Web** |
+
+URL 붙여넣기 → 저장 → **이 대화에서 커넥터를 켜야** 도구가 로드된다.
+
+**요건**: 공개 HTTPS여야 한다. Anthropic IP 대역에서 접근하므로 localhost·VPN 뒤·사내망 서버는 연결되지 않는다.
+Free는 커스텀 커넥터 1개 제한, Pro 이상은 사실상 무제한.
+
+### 7.2 옵션 A — 공개 서버 URL 그대로 등록 (5분)
+
+```
+https://korea-stock-analyzer-mcp-production.up.railway.app/mcp
+```
+
+인증 불필요(서버가 DART 키를 보유, 공개 데이터만 제공). 도구 5개 —
+`search_company` · `get_quote` · `get_financials` · `get_valuation` · `get_risk_flags`.
+
+등록 전 살아있는지 확인:
+
+```bash
+curl -sS -X POST https://korea-stock-analyzer-mcp-production.up.railway.app/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"1.0"}}}'
+```
+
+⚠️ **남의 서버다.** 개인이 Railway에 띄운 서드파티이므로 어떤 종목을 조회했는지가 상대 서버 로그에 남을 수 있고, SLA가 없다. 평가용으로만 쓰고 실사용은 7.3으로 넘어갈 것.
+
+### 7.3 옵션 B — 직접 배포 (실사용 권장)
+
+저장소를 포크해 Railway에 연결하고 환경변수를 채운다.
+
+| 변수 | 값 |
+|---|---|
+| `DART_API_KEY` | opendart.fss.or.kr 무료 발급 (일 20,000건) |
+| `FASTMCP_HTTP_ALLOWED_HOSTS` | `["<서비스>.up.railway.app","healthcheck.railway.app"]` |
+
+**Serverless(App Sleeping)는 비활성**으로 둔다 — 콜드 스타트 중에는 커넥터 연결이 실패한다.
+배포된 본인 URL을 7.1 절차로 등록하면 끝.
+
+### 7.4 옵션 C — openkrx를 원격으로 띄우기 (데이터 품질 최상)
+
+`openkrx-mcp`는 SSE 원격 전송을 지원하므로 그대로 서버에 올릴 수 있다.
+
+```bash
+KRX_API_KEY=<KEY> uvx openkrx-mcp --transport sse --port 8000
+```
+
+Railway·Render·Fly 어디든 올리고 공개 HTTPS를 확보하면 커넥터로 붙는다.
+**KRX 공식 API 기반**이라 지수·ETP·채권·파생까지 덮어 7.2/7.3보다 데이터 범위가 넓다.
+(`korea-stock-mcp`은 npm 1.4.1 · 2026-07 갱신으로 관리는 활발하지만 stdio 전용이라 원격으로 쓰려면 래핑이 필요하다.)
+
+### 7.5 옵션 D — FMP 플랜 업그레이드
+
+추가 작업이 0이다. 이미 연결된 커넥터에서 `005930.KS`가 바로 열린다.
+다만 투자자 수급·공매도·DART 공시는 FMP에 없다.
+
+### 7.6 권장 순서
+
+옵션 A로 5분 만에 감을 잡고 → 쓸 만하면 옵션 C(데이터 범위) 또는 옵션 B(설정 간단)로 자체 배포한다.
+
+---
+
+## 8. 도입 시 주의점
 
 | 항목 | 내용 |
 |---|---|
@@ -236,7 +308,7 @@ claude mcp add --transport http coingecko https://mcp.api.coingecko.com/mcp
 
 ---
 
-## 8. 출처
+## 9. 출처
 
 **국내주식**
 - [sharebook-kr/pykrx-mcp](https://github.com/sharebook-kr/pykrx-mcp)
