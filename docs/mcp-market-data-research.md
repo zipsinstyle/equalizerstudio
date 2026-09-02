@@ -112,10 +112,52 @@ pykrx 라이브러리는 `fromdate`/`todate` 를 쓰지만 MCP 서버는 `start_
 서버는 정상이다. `data.krx.co.kr` 이 egress 정책에 막혀 있어서다(§2.2). 체인의 어느 고리가
 끊겼는지 명확해졌다 — **등록 ✅ → 기동 ✅ → 도구 ✅ → 데이터 ❌**.
 
-→ 결론: **pykrx-mcp 단독으로는 수급·PER·PBR 까지만 가능하다.** 공매도·상대강도·외국인 지표를
-쓰려면 `openkrx-mcp`(3.2)를 함께 붙여야 한다.
+→ 결론: **pykrx-mcp 단독으로는 수급·PER·PBR 까지만 가능하다.**
 
-### 2.4 pykrx 로그인 정정
+### 2.4 openkrx-mcp 실기동 결과 (직접 확인)
+
+같은 방식으로 띄워 확인했다.
+
+**① 같은 SDK 2.x 문제로 죽는다.** openkrx-mcp 도 `mcp.server.fastmcp` 를 import 한다.
+`--with 'mcp<2'` 핀이 똑같이 필요하다. 핀을 걸면 정상 기동한다(OpenKRX 1.29.1).
+
+**② 도구는 31개 맞다. 그런데 모양이 다르다.**
+
+모든 도구가 **`basDd`(기준일자, YYYYMMDD) 하나만** 받는다. 종목별 시계열이 아니라
+**그 날짜의 전종목 스냅샷**이다. 1년치가 필요하면 250번 호출해야 한다.
+
+```
+get_krx_index_daily        get_kospi_index_daily      get_kosdaq_index_daily
+get_kospi_stock_daily      get_kosdaq_stock_daily     get_konex_stock_daily
+get_kospi_stock_base_info  get_etf_daily              get_etn_daily / get_elw_daily
+get_kts_bond_daily         get_futures_daily          get_options_daily
+get_oil_market_daily       get_gold_market_daily      get_emissions_market_daily  ... (총 31)
+```
+
+**③ 공매도 · 투자자 수급 · 외국인 한도소진률 도구가 없다.**
+
+이름에 `short` / `investor` / `trading` / `foreign` 이 들어간 도구가 하나도 없다.
+KRX Open API 자체가 **일별매매정보**만 제공하기 때문이다. pykrx 가 이 데이터를 주는 것은
+공식 API 가 아니라 KRX 웹페이지를 스크래핑하기 때문이다.
+
+### 2.5 두 서버를 합쳤을 때의 실제 커버리지
+
+| 지표 | pykrx-mcp | openkrx-mcp | 결론 |
+|---|---|---|---|
+| 투자자 수급 | ✅ | ❌ | pykrx |
+| PER·PBR 밴드 | ✅ | ❌ | pykrx |
+| 종목 시세 | ✅ | ✅ | pykrx (한 번에 구간 조회) |
+| 코스피 지수 | ❌ | ✅ | openkrx (**2회 호출로 충분** — 상대강도는 구간 양 끝 종가만 쓴다) |
+| 공매도 압력 | ❌ | ❌ | **불가** |
+| 외국인 한도소진률 | ❌ | ❌ | **불가** |
+
+**공매도와 외국인 한도소진률은 두 서버 어디로도 낼 수 없다.** 이 둘이 꼭 필요하면
+증권사 API(한국투자·키움) 또는 KRX 정보데이터시스템 별도 계약을 봐야 한다.
+openkrx 를 추가해서 얻는 것은 정확히 하나 — **지수 시세, 즉 상대강도 계산**이다.
+
+### 2.6 pykrx 로그인 정정
+
+
 
 **pykrx 1.2.8부터 KRX 로그인이 필요하다.** README의 "API 키 불필요" 설명은 현재 버전과 맞지 않는다.
 
@@ -356,6 +398,7 @@ Railway·Render·Fly 어디든 올리고 공개 HTTPS를 확보하면 커넥터�
 | **실시간성** | 국내 공공 API 계열(openkrx, korea-stock-mcp)은 **전일 종가 기준 일별**이다. 실시간 호가가 필요하면 증권사 API(한국투자·키움) 외에는 답이 없다 |
 | **주문 권한** | LLM에 매매 권한을 주는 MCP(KIS Trading, Binance, Upbit)는 **조회 전용 키 / 모의투자 / 서브계정**부터 시작. 출금 권한은 어떤 경우에도 부여 금지 |
 | **레이트리밋** | pykrx는 과도 호출 시 KRX IP 차단, KRX Open API는 10,000건 한도, CoinGecko 무료는 공유 리밋. 캐싱 레이어를 앞에 두는 게 안전 |
+| **API 가 라이브러리와 다르다** | KRX 공식 Open API 는 일별매매정보만 준다. pykrx 가 주는 수급·공매도·외국인은 웹 스크래핑 결과이지 공식 API 가 아니다. "공식 API 로 바꾸면 더 낫다"가 항상 참은 아니다 |
 | **서버가 라이브러리와 다르다** | MCP 서버가 감싸는 도구는 원본 라이브러리 기능의 부분집합일 수 있다(pykrx-mcp: 라이브러리 23 → 서버 8). README 를 믿지 말고 `tools/list` 로 직접 확인할 것 |
 | **비공식 의존** | pykrx·yfinance는 스크래핑/비공식 API 기반이라 예고 없이 깨질 수 있음. 상용은 공식 API로 이중화 |
 | **서드파티 호스팅** | 개인 운영 원격 MCP(§3.4)는 SLA가 없다. 쓸 거면 포크해서 자체 배포 |

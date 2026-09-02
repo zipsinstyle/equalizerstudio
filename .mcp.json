@@ -8,6 +8,13 @@
         "KRX_PW": "${KRX_PW}"
       }
     },
+    "openkrx": {
+      "command": "uvx",
+      "args": ["--with", "mcp<2", "openkrx-mcp"],
+      "env": {
+        "KRX_API_KEY": "${KRX_API_KEY}"
+      }
+    },
     "coingecko": {
       "type": "http",
       "url": "https://mcp.api.coingecko.com/mcp"

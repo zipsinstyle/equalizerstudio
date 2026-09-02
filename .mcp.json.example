@@ -35,8 +35,10 @@
   "_alternatives": {
     "_note_kospi": "국내주식 — 공식 API 기반. openkrx 는 KRX 시세/지수/파생, korea-stock 은 DART 공시+재무제표.",
     "openkrx": {
+      "_note": "도구 31개. 전부 basDd(기준일자) 하나만 받는 전종목 일별 스냅샷이다. 공매도/수급/외국인 도구는 없다.",
+      "_note2": "pykrx-mcp 와 마찬가지로 mcp<2 핀이 필수.",
       "command": "uvx",
-      "args": ["openkrx-mcp"],
+      "args": ["--with", "mcp<2", "openkrx-mcp"],
       "env": { "KRX_API_KEY": "<openapi.krx.co.kr 에서 발급>" }
     },
     "korea-stock": {
