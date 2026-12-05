@@ -76,7 +76,7 @@ ModuleNotFoundError: No module named 'mcp.server.fastmcp'
 **`mcp<2` 핀이 필수**다.
 
 ```bash
-claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp
+claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp==0.1.3
 ```
 
 핀을 걸면 initialize 핸드셰이크가 정상 통과한다(서버 버전 1.29.1 확인).
@@ -185,7 +185,7 @@ KRX 로그인 실패: KRX_ID 또는 KRX_PW 환경 변수가 설정되지 않았�
   - 지수: `get_index_ohlcv`, `get_index_portfolio_deposit_file` (지수 구성종목), `get_index_fundamental`
   - 외국인: `get_exhaustion_rates_of_foreign_investment` (보유량·한도소진률)
   - ETF: `get_etf_ticker_list`, `get_etf_ohlcv_by_date`
-- 설치: `claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp`
+- 설치: `claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp==0.1.3`
 - ⚠️ 한계: 비공식 스크래핑 성격이라 KRX 페이지 구조 변경 시 깨질 수 있음. 실시간 아님(일별). 대량 호출 시 IP 차단 위험.
 
 ### 3.2 openkrx-mcp — KRX 공식 Open API 기반 ⭐ 상용 1순위
@@ -193,7 +193,7 @@ KRX 로그인 실패: KRX_ID 또는 KRX_PW 환경 변수가 설정되지 않았�
 - **KRX 공식 Open API**(openapi.krx.co.kr) 래핑 — 스크래핑이 아니라 공식 계약 데이터
 - 도구 31개: 지수 5 / 주식 8 / ETP(ETF·ETN·ELW) 3 / 채권 3 / 파생 6 / 일반상품 3 / ESG 3
 - 필요 키: `KRX_API_KEY` (openapi.krx.co.kr 가입 후 무료 발급)
-- 설치: `claude mcp add openkrx -e KRX_API_KEY=<KEY> -- uvx openkrx-mcp`
+- 설치: `claude mcp add openkrx -e KRX_API_KEY=<KEY> -- uvx --with 'mcp<2' openkrx-mcp==0.1.1`
 - SSE 원격 모드·Docker 지원 → 서버 배포에 유리
 - ⚠️ 한계: **2010년 이후 일별 데이터**, 매일 08:00 KST 갱신(전일 데이터). 실시간 불가. 호출 한도 10,000건.
 
@@ -303,7 +303,7 @@ KRX 로그인 실패: KRX_ID 또는 KRX_PW 환경 변수가 설정되지 않았�
 
 ```bash
 # 코스피 — KRX 웹사이트 계정 필요 (API 키 발급 절차는 없음)
-claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp
+claude mcp add pykrx -e KRX_ID=<ID> -e KRX_PW=<PW> -- uvx --with 'mcp<2' pykrx-mcp==0.1.3
 
 # 나스닥 — 키 불필요 (코스피/코인도 보조 커버)
 claude mcp add yahoo-finance -- uvx --from git+https://github.com/Alex2Yang97/yahoo-finance-mcp yahoo-finance-mcp
@@ -373,7 +373,7 @@ curl -sS -X POST https://korea-stock-analyzer-mcp-production.up.railway.app/mcp 
 `openkrx-mcp`는 SSE 원격 전송을 지원하므로 그대로 서버에 올릴 수 있다.
 
 ```bash
-KRX_API_KEY=<KEY> uvx openkrx-mcp --transport sse --port 8000
+KRX_API_KEY=<KEY> uvx --with 'mcp<2' openkrx-mcp==0.1.1 --transport sse --port 8000
 ```
 
 Railway·Render·Fly 어디든 올리고 공개 HTTPS를 확보하면 커넥터로 붙는다.

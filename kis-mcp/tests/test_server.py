@@ -179,3 +179,18 @@ def test_main_uses_token_path(monkeypatch):
     server.main()
     assert server.mcp.settings.streamable_http_path == "/abc123/mcp"
     assert called == {"transport": "streamable-http"}
+
+
+def test_today_kst_uses_korean_date(monkeypatch):
+    """UTC 23:30 은 한국으로 다음 날 08:30 이다."""
+    from datetime import datetime as real_dt, timezone
+
+    from kis_mcp import server
+
+    class FakeDT(real_dt):
+        @classmethod
+        def now(cls, tz=None):
+            return real_dt(2026, 12, 4, 23, 30, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(server, "datetime", FakeDT)
+    assert server.today_kst().isoformat() == "2026-12-05"

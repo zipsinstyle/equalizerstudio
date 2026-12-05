@@ -50,7 +50,8 @@ def test_핀이_필요한_서버는_mcp_2_핀을_갖는다(path: Path):
     """SDK 2.x 에서 죽는 서버가 핀 없이 들어오면 실패시킨다."""
     for name, entry in _entries(load(path)):
         args = entry.get("args") or []
-        target = next((a for a in args if a in NEEDS_PIN), None)
+        # 버전 고정(pkg==X.Y.Z) 형태도 같은 서버로 본다.
+        target = next((a for a in args if a.split("==")[0] in NEEDS_PIN), None)
         if target is None:
             continue
         joined = " ".join(args)
@@ -84,3 +85,17 @@ def test_원격_서버는_https만_쓴다():
             url = entry.get("url")
             if url:
                 assert url.startswith("https://"), f"{path.name} 의 '{name}' 이 https 가 아니다: {url}"
+
+
+@pytest.mark.parametrize("path", CONFIGS, ids=lambda p: p.name)
+def test_서드파티_서버는_버전을_고정한다(path: Path):
+    """uvx 가 매번 최신을 받아 실행하면 업스트림 릴리스가 곧 우리 코드가 된다."""
+    for name, entry in _entries(load(path)):
+        args = entry.get("args") or []
+        for pkg in NEEDS_PIN:
+            hits = [a for a in args if a == pkg or a.startswith(pkg + "=") or a.startswith(pkg + "@")]
+            for a in hits:
+                assert re.fullmatch(rf"{re.escape(pkg)}==\d+(\.\d+)+", a), (
+                    f"{path.name} 의 '{name}' 이 {a} 를 버전 고정 없이 실행한다. "
+                    f"'{pkg}==X.Y.Z' 로 고정할 것."
+                )
