@@ -222,13 +222,13 @@ def main() -> None:
     # 공개 URL 이므로 경로에 토큰을 끼워 능력 URL 로 만든다.
     # 없으면 URL 을 아는 누구나 사용자의 KIS 호출 한도를 소모할 수 있다.
     token = os.getenv("MCP_PATH_TOKEN", "").strip("/")
-    mcp.settings.streamable_http_path = f"/{token}/mcp" if token else "/mcp"
     if not token:
-        print(
-            "경고: MCP_PATH_TOKEN 이 없다. 서버가 /mcp 로 열려 URL 을 아는 "
-            "누구나 호출할 수 있다. 배포 시 반드시 설정할 것.",
-            flush=True,
+        # 경고만 하고 뜨면 공개 /mcp 로 열린다. 아예 기동하지 않는다.
+        raise SystemExit(
+            "MCP_PATH_TOKEN 이 없다. 토큰 없이 띄우면 URL 을 아는 누구나 "
+            "호출할 수 있으므로 기동하지 않는다."
         )
+    mcp.settings.streamable_http_path = f"/{token}/mcp"
     mcp.settings.host = "0.0.0.0"
     mcp.settings.port = int(os.getenv("PORT", "8000"))
     mcp.run(transport="streamable-http")

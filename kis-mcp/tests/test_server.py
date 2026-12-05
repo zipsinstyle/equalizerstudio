@@ -156,3 +156,26 @@ def test_health는_자격증명_값을_노출하지_않는다(monkeypatch):
     monkeypatch.setenv("KIS_APP_KEY", "SECRET_KEY_VALUE")
     monkeypatch.setenv("KIS_APP_SECRET", "SECRET_SECRET_VALUE")
     assert "SECRET_KEY_VALUE" not in str(srv.health())
+
+
+def test_main_refuses_without_path_token(monkeypatch):
+    """토큰 없이 공개 /mcp 로 뜨면 안 된다."""
+    import pytest
+
+    from kis_mcp import server
+
+    monkeypatch.delenv("MCP_PATH_TOKEN", raising=False)
+    monkeypatch.setattr(server.mcp, "run", lambda **kw: pytest.fail("기동하면 안 된다"))
+    with pytest.raises(SystemExit):
+        server.main()
+
+
+def test_main_uses_token_path(monkeypatch):
+    from kis_mcp import server
+
+    called = {}
+    monkeypatch.setenv("MCP_PATH_TOKEN", "/abc123/")
+    monkeypatch.setattr(server.mcp, "run", lambda **kw: called.update(kw))
+    server.main()
+    assert server.mcp.settings.streamable_http_path == "/abc123/mcp"
+    assert called == {"transport": "streamable-http"}
