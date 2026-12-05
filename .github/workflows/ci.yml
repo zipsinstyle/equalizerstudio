@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 같은 브랜치에 새 푸시가 오면 진행 중이던 실행을 취소한다.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 테스트 · Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      # 한 버전이 깨져도 나머지 결과를 봐야 원인이 좁혀진다.
+      fail-fast: false
+      matrix:
+        # pyproject 의 requires-python = ">=3.10" 전 구간
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # 로컬 개발은 uv 를 쓰지만(README 참고) CI 는 일부러 pip 로만 돈다.
+      # 서드파티 액션이나 외부 설치 스크립트에 의존하지 않아, 그쪽 태그가
+      # 바뀌어도 CI 가 통째로 죽지 않는다.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: 의존성 설치
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: 테스트
+        run: pytest -q
+
+      - name: CLI 진입점 확인
+        # 수집기(pykrx)가 없을 때 명확한 안내와 함께 종료 코드 2 를 내는지 본다.
+        # 네트워크를 타지 않으므로 CI 에서 안전하다.
+        run: |
+          set +e
+          output=$(python -m equalizer 005930 2>&1)
+          code=$?
+          set -e
+          echo "$output"
+          if [ "$code" -ne 2 ]; then
+            echo "::error::수집기 없이 실행했을 때 종료 코드 2 를 기대했으나 $code 였다"
+            exit 1
+          fi
+          case "$output" in
+            *KRX_ID*) ;;
+            *) echo "::error::안내 메시지에 KRX_ID 설정 안내가 없다"; exit 1 ;;
+          esac
+
+  kis-mcp:
+    name: KIS MCP 서버 · Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # kis-mcp 는 mcp SDK 요구사항 때문에 3.11+ 다
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: kis-mcp/pyproject.toml
+
+      - name: 의존성 설치
+        working-directory: kis-mcp
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: 테스트
+        working-directory: kis-mcp
+        run: pytest -q
+
+      - name: 주문 엔드포인트가 없는지 확인
+        # 조회 전용 계약이 코드에서 깨지지 않았는지 CI 에서 못박는다.
+        working-directory: kis-mcp
+        run: |
+          if grep -rniE 'order-cash|order-credit|/trading/order' src/; then
+            echo "::error::주문 엔드포인트가 발견됐다. 이 서버는 조회 전용이어야 한다."
+            exit 1
+          fi
+          echo "주문 엔드포인트 없음 — 조회 전용 유지"
