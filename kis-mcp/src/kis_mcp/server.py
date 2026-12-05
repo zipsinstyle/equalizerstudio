@@ -10,7 +10,7 @@ claude.ai 커스텀 커넥터로 붙이기 위한 HTTP MCP 서버다.
 from __future__ import annotations
 
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -18,6 +18,14 @@ from mcp.server.fastmcp import FastMCP
 from kis_mcp.client import KisClient, KisError
 
 MARKET = "J"  # J:KRX
+
+# 한국은 서머타임이 없어 고정 오프셋으로 충분하다. tzdata 없는 이미지에서도 동작한다.
+KST = timezone(timedelta(hours=9))
+
+
+def today_kst() -> date:
+    """서버 시계(보통 UTC)가 아니라 한국 날짜. UTC 기준이면 KST 09시 전에 하루 밀린다."""
+    return datetime.now(KST).date()
 
 mcp = FastMCP("kis-flow")
 _client: KisClient | None = None
@@ -106,9 +114,9 @@ def get_investor_flow_daily(ticker: str, base_date: str = "") -> dict[str, Any]:
 
     Args:
         ticker: 6자리 종목코드
-        base_date: 기준일 YYYYMMDD. 비우면 오늘.
+        base_date: 기준일 YYYYMMDD. 비우면 오늘(한국 날짜).
     """
-    day = base_date or date.today().strftime("%Y%m%d")
+    day = base_date or today_kst().strftime("%Y%m%d")
     try:
         body = client().call(
             "investor_daily",
@@ -141,7 +149,7 @@ def get_monthly_candles(ticker: str, months: int = 24) -> dict[str, Any]:
         months: 조회할 개월 수 (기본 24, 최대 100)
     """
     months = max(12, min(int(months), 100))
-    end = date.today()
+    end = today_kst()
     start = end - timedelta(days=int(months * 31.5))
     try:
         body = client().call(

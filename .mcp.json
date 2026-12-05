@@ -2,7 +2,7 @@
   "mcpServers": {
     "pykrx": {
       "command": "uvx",
-      "args": ["--with", "mcp<2", "pykrx-mcp"],
+      "args": ["--with", "mcp<2", "pykrx-mcp==0.1.3"],
       "env": {
         "KRX_ID": "${KRX_ID}",
         "KRX_PW": "${KRX_PW}"
@@ -10,7 +10,7 @@
     },
     "openkrx": {
       "command": "uvx",
-      "args": ["--with", "mcp<2", "openkrx-mcp"],
+      "args": ["--with", "mcp<2", "openkrx-mcp==0.1.1"],
       "env": {
         "KRX_API_KEY": "${KRX_API_KEY}"
       }
